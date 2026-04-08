@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Mouse Shapes: Scare the Cat!</title>
+    <style>
+        :root {
+            --bg-color: #f4f1ea;
+            --toolbar-bg: #e0ddd5;
+            --text-color: #333;
+            --accent-color: #ff4757;
+        }
+
+        body {
+            margin: 0; padding: 0;
+            background-color: var(--bg-color);
+            font-family: 'Comic Sans MS', 'Chalkboard SE', cursive;
+            display: flex; flex-direction: column; height: 100vh;
+            overflow: hidden; color: var(--text-color);
+            touch-action: none;
+        }
+
+        #header {
+            background: white; padding: 10px; text-align: center;
+            border-bottom: 3px solid #ccc; z-index: 10;
+        }
+        h1 { margin: 0; font-size: 1.4rem; color: #e67e22; }
+        p { margin: 5px 0 0; font-size: 1rem; font-weight: bold; }
+
+        #main-container { display: flex; flex: 1; position: relative; }
+
+        #toolbar {
+            width: 220px; background-color: var(--toolbar-bg);
+            border-right: 3px solid #ccc; display: flex; flex-direction: column;
+            padding: 10px; gap: 10px; box-sizing: border-box; z-index: 5;
+            overflow-y: auto;
+        }
+
+        .section-title { font-size: 0.9rem; font-weight: bold; margin-bottom: -5px; text-align: center;}
+
+        #color-palette {
+            display: flex; flex-wrap: wrap; gap: 6px; justify-content: center;
+            padding-bottom: 10px; border-bottom: 2px solid #ccc;
+        }
+        .color-btn {
+            width: 30px; height: 30px; border-radius: 50%;
+            cursor: pointer; border: 3px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+            transition: transform 0.1s;
+        }
+        .color-btn.active { transform: scale(1.15); border-color: #333; }
+
+        #shape-selectors { display: flex; flex-direction: column; gap: 8px; }
+        .shape-btn {
+            width: 100%; height: 40px; background: white;
+            border: 2px solid #888; border-radius: 8px; cursor: pointer;
+            font-family: inherit; font-size: 0.9rem; font-weight: bold;
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+        }
+        
+        .icon { border: 2px solid #333; display: inline-block; }
+
+        #canvas-container { 
+            flex: 1; 
+            position: relative; 
+            background: white; 
+            cursor: default;
+            overflow: hidden; 
+        }
+        canvas { display: block; }
+
+        /* --- THE CHARACTER (CAT) --- */
+        #the-character {
+            position: absolute;
+            width: 150px;
+            bottom: 20px;
+            left: 20px; /* START: Left side */
+            z-index: 100; 
+            pointer-events: none;
+            transition: transform 0.3s ease-in-out, left 0.8s cubic-bezier(0.45, 0.05, 0.55, 0.95);
+            
+            /* LOOKING RIGHT */
+            transform: scaleX(-1); 
+        }
+
+        .char-runaway {
+            /* KEEP LOOKING RIGHT */
+            transform: scaleX(-1) !important;
+            /* RUN TO THE RIGHT OUT OF SCREEN */
+            left: 120% !important; 
+        }
+
+        #action-bar {
+            position: absolute; bottom: 20px; right: 20px;
+            display: flex; gap: 10px; z-index: 110;
+        }
+        .action-btn {
+            padding: 10px 20px; font-family: inherit; font-size: 1.2rem;
+            font-weight: bold; color: white; border: none; border-radius: 50px;
+            cursor: pointer; box-shadow: 0 4px 0 rgba(0,0,0,0.3);
+        }
+        .action-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(0,0,0,0.3); }
+        
+        #move-btn { background-color: #2ecc71; }
+        #clear-btn { background-color: #95a5a6; font-size: 0.9rem; padding: 10px;}
+
+    </style>
+</head>
+<body>
+
+    <div id="header">
+        <h1>Mouse Shapes</h1>
+        <p>Make a scary drawing to scare the cat!</p>
+    </div>
+
+    <div id="main-container">
+        <div id="toolbar">
+            <div class="section-title">1. Choose a Color</div>
+            <div id="color-palette">
+                <button class="color-btn active" style="background: #f1c40f;" data-color="#f1c40f"></button>
+                <button class="color-btn" style="background: #3498db;" data-color="#3498db"></button>
+                <button class="color-btn" style="background: #e74c3c;" data-color="#e74c3c"></button>
+                <button class="color-btn" style="background: #2ecc71;" data-color="#2ecc71"></button>
+                <button class="color-btn" style="background: #e67e22;" data-color="#e67e22"></button>
+                <button class="color-btn" style="background: #8e6e46;" data-color="#8e6e46"></button>
+                <button class="color-btn" style="background: #9b59b6;" data-color="#9b59b6"></button>
+                <button class="color-btn" style="background: #ff9ff3;" data-color="#ff9ff3"></button>
+                <button class="color-btn" style="background: #95a5a6;" data-color="#95a5a6"></button>
+                <button class="color-btn" style="background: #2c3e50;" data-color="#2c3e50"></button>
+                <button class="color-btn" style="background: #fff; border-color: #ccc;" data-color="#fff"></button>
+            </div>
+
+            <div class="section-title">2. Add a Shape</div>
+            <div id="shape-selectors">
+                <button class="shape-btn" data-shape="square"><span class="icon" style="width:15px; height:15px; background:#888;"></span> Square</button>
+                <button class="shape-btn" data-shape="circle"><span class="icon" style="width:15px; height:15px; border-radius:50%; background:#888;"></span> Circle</button>
+                <button class="shape-btn" data-shape="triangle"><span class="icon" style="width: 0; height: 0; border-left: 8px solid transparent; border-right: 8px solid transparent; border-bottom: 15px solid #888;"></span> Triangle</button>
+                <button class="shape-btn" data-shape="diamond"><span class="icon" style="width:12px; height:12px; transform:rotate(45deg); background:#888;"></span> Diamond</button>
+                <button class="shape-btn" data-shape="trapezoid"><span class="icon" style="width: 20px; height: 0; border-bottom: 12px solid #888; border-left: 5px solid transparent; border-right: 5px solid transparent;"></span> Trapezoid</button>
+            </div>
+        </div>
+
+        <div id="canvas-container">
+            <canvas id="paintCanvas"></canvas>
+            <img id="the-character" src="https://i.postimg.cc/JsdZhHkC/Diseno-sin-titulo.png" alt="Cat">
+            
+            <div id="action-bar">
+                <button id="clear-btn" class="action-btn">Erase All</button>
+                <button id="move-btn" class="action-btn">GO!</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('paintCanvas');
+        const ctx = canvas.getContext('2d');
+        const container = document.getElementById('canvas-container');
+        const character = document.getElementById('the-character');
+
+        let shapes = [];
+        let currentColor = '#f1c40f';
+        let selectedShape = null;
+        let draggingPoint = null;
+        let isDraggingShape = false;
+        let dragOffsetX = 0, dragOffsetY = 0;
+
+        function resizeCanvas() {
+            canvas.width = container.clientWidth;
+            canvas.height = container.clientHeight;
+            drawAll();
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        document.getElementById('color-palette').addEventListener('click', (e) => {
+            const btn = e.target.closest('.color-btn');
+            if (!btn) return;
+            document.querySelectorAll('.color-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            currentColor = btn.dataset.color;
+            if (selectedShape) { selectedShape.color = currentColor; drawAll(); }
+        });
+
+        document.getElementById('shape-selectors').addEventListener('click', (e) => {
+            const btn = e.target.closest('.shape-btn');
+            if (!btn) return;
+            addShape(btn.dataset.shape);
+        });
+
+        const HANDLE_RADIUS = 8;
+
+        function addShape(type) {
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            let shape = { id: Date.now(), type: type, color: currentColor, points: [] };
+
+            if(type === 'square') {
+                shape.points = [{x: centerX-50, y: centerY-50}, {x: centerX+50, y: centerY-50}, {x: centerX+50, y: centerY+50}, {x: centerX-50, y: centerY+50}];
+            } else if(type === 'circle') {
+                shape.points = [{x: centerX, y: centerY-50}, {x: centerX+50, y: centerY}, {x: centerX, y: centerY+50}, {x: centerX-50, y: centerY}];
+            } else if(type === 'triangle') {
+                shape.points = [{x: centerX, y: centerY-50}, {x: centerX+50, y: centerY+50}, {x: centerX-50, y: centerY+50}];
+            } else if(type === 'diamond') {
+                shape.points = [{x: centerX, y: centerY-50}, {x: centerX+50, y: centerY}, {x: centerX, y: centerY+50}, {x: centerX-50, y: centerY}];
+            } else if(type === 'trapezoid') {
+                shape.points = [{x: centerX-30, y: centerY-40}, {x: centerX+30, y: centerY-40}, {x: centerX+50, y: centerY+40}, {x: centerX-50, y: centerY+40}];
+            }
+
+            shapes.push(shape);
+            selectedShape = shape;
+            drawAll();
+        }
+
+        function drawAll() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            shapes.forEach(shape => {
+                ctx.fillStyle = shape.color;
+                ctx.strokeStyle = '#333';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                if (shape.type === 'circle') {
+                    const n = shape.points[0], e = shape.points[1], s = shape.points[2], w = shape.points[3];
+                    ctx.ellipse((w.x+e.x)/2, (n.y+s.y)/2, Math.abs(e.x-w.x)/2, Math.abs(s.y-n.y)/2, 0, 0, Math.PI*2);
+                } else {
+                    ctx.moveTo(shape.points[0].x, shape.points[0].y);
+                    for (let i = 1; i < shape.points.length; i++) ctx.lineTo(shape.points[i].x, shape.points[i].y);
+                }
+                ctx.closePath(); ctx.fill(); ctx.stroke();
+            });
+
+            if (selectedShape) {
+                ctx.fillStyle = '#ff4757'; ctx.strokeStyle = 'white'; ctx.lineWidth = 2;
+                selectedShape.points.forEach(p => {
+                    ctx.beginPath(); ctx.arc(p.x, p.y, HANDLE_RADIUS, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+                });
+            }
+        }
+
+        function getMousePos(e) {
+            const rect = canvas.getBoundingClientRect();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            return { x: clientX - rect.left, y: clientY - rect.top };
+        }
+
+        function handleDown(e) {
+            const pos = getMousePos(e);
+            if (selectedShape) {
+                for (let p of selectedShape.points) {
+                    if (Math.hypot(pos.x - p.x, pos.y - p.y) < HANDLE_RADIUS * 2) { draggingPoint = p; return; }
+                }
+            }
+            for (let i = shapes.length - 1; i >= 0; i--) {
+                selectedShape = shapes[i]; isDraggingShape = true;
+                let cx = 0, cy = 0;
+                selectedShape.points.forEach(p => { cx += p.x; cy += p.y; });
+                dragOffsetX = pos.x - (cx / selectedShape.points.length);
+                dragOffsetY = pos.y - (cy / selectedShape.points.length);
+                drawAll(); return;
+            }
+            selectedShape = null; drawAll();
+        }
+
+        canvas.addEventListener('mousedown', handleDown);
+        canvas.addEventListener('touchstart', (e) => { e.preventDefault(); handleDown(e); }, {passive:false});
+
+        window.addEventListener('mousemove', (e) => {
+            if (!draggingPoint && !isDraggingShape) return;
+            const pos = getMousePos(e);
+            if (draggingPoint) { draggingPoint.x = pos.x; draggingPoint.y = pos.y; }
+            else if (isDraggingShape) {
+                let cx = 0, cy = 0;
+                selectedShape.points.forEach(p => { cx += p.x; cy += p.y; });
+                const dx = pos.x - (cx / selectedShape.points.length + dragOffsetX);
+                const dy = pos.y - (cy / selectedShape.points.length + dragOffsetY);
+                selectedShape.points.forEach(p => { p.x += dx; p.y += dy; });
+            }
+            drawAll();
+        });
+
+        window.addEventListener('touchmove', (e) => {
+            if (!draggingPoint && !isDraggingShape) return;
+            const pos = getMousePos(e);
+            if (draggingPoint) { draggingPoint.x = pos.x; draggingPoint.y = pos.y; }
+            else if (isDraggingShape) {
+                let cx = 0, cy = 0;
+                selectedShape.points.forEach(p => { cx += p.x; cy += p.y; });
+                const dx = pos.x - (cx / selectedShape.points.length + dragOffsetX);
+                const dy = pos.y - (cy / selectedShape.points.length + dragOffsetY);
+                selectedShape.points.forEach(p => { p.x += dx; p.y += dy; });
+            }
+            drawAll();
+        }, {passive:false});
+
+        window.addEventListener('mouseup', () => { draggingPoint = null; isDraggingShape = false; });
+        window.addEventListener('touchend', () => { draggingPoint = null; isDraggingShape = false; });
+
+        document.getElementById('clear-btn').addEventListener('click', () => {
+            shapes = []; selectedShape = null; character.classList.remove('char-runaway'); drawAll();
+        });
+
+        document.getElementById('move-btn').addEventListener('click', () => {
+            if (shapes.length === 0) return;
+            selectedShape = null; drawAll();
+            
+            try {
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(400, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.3);
+                gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                osc.connect(gain); gain.connect(audioCtx.destination);
+                osc.start(); osc.stop(audioCtx.currentTime + 0.3);
+            } catch(e) {}
+
+            character.classList.add('char-runaway');
+            
+            setTimeout(() => { 
+                alert("Great job! The cat was scared and ran away!"); 
+            }, 900);
+        });
+    </script>
+</body>
+</html>
